@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="hy">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Խաչվող Ուղիներ - Մանկական Խաղացանկ</title>
+    <style>
+        :root { --bg: #0a0a1a; --card-bg: #16213e; --accent: #e94560; --gold: #f1c40f; }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: white; display: flex; flex-direction: column; align-items: center; margin: 0; padding: 15px; overflow-x: hidden; }
+
+        #menu-screen { text-align: center; margin-top: 30px; width: 100%; max-width: 900px; }
+        .menu-title { font-size: 50px; color: var(--gold); margin-bottom: 30px; text-shadow: 0 0 25px rgba(241,196,15,0.5); font-weight: 900; }
+        
+        .menu-grid { 
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr); 
+            gap: 20px; 
+            width: 100%;
+        }
+        
+        .menu-btn { padding: 30px 15px; font-size: 20px; background: var(--card-bg); border: 2px solid var(--gold); color: white; border-radius: 15px; cursor: pointer; transition: 0.3s; font-weight: bold; text-transform: uppercase; }
+        .menu-btn:hover { background: var(--accent); transform: translateY(-3px); border-color: white; }
+
+        #game-screen { display: none; width: 100%; flex-direction: column; align-items: center; }
+        .game-title { font-size: 40px; font-weight: 900; color: var(--gold); margin-bottom: 5px; }
+        #msg { font-size: 26px; margin-bottom: 10px; height: 35px; font-weight: bold; }
+
+        .teams-container { display: flex; gap: 15px; width: 98%; max-width: 1550px; margin-bottom: 20px; }
+        .team-card { flex: 1; background: var(--card-bg); padding: 15px; border-radius: 12px; border: 3px solid #333; text-align: center; transition: 0.4s; }
+        .team-card.turn { border-color: var(--accent); box-shadow: 0 0 20px var(--accent); background: #1b2a4e; transform: scale(1.02); }
+        
+        .editable-name { font-size: 20px; color: #fff; border-bottom: 1px dashed #666; cursor: text; outline: none; display: inline-block; min-width: 80px; }
+        .main-target-name { color: var(--gold); font-weight: 900; font-size: 26px; text-transform: uppercase; margin: 8px 0; }
+        .score { font-size: 60px; font-weight: 900; color: var(--accent); margin: 5px 0; }
+        .collected { font-size: 13px; color: #bdc3c7; border-top: 1px solid #333; padding-top: 8px; text-align: left; height: 60px; overflow-y: auto; }
+        
+        .grid { display: none; grid-template-columns: repeat(7, 1fr); gap: 10px; width: 98%; max-width: 1550px; }
+        .word { background: white; color: #1a1a2e; padding: 10px 5px; border-radius: 8px; cursor: pointer; text-align: center; font-weight: 800; font-size: 15px; min-height: 65px; display: flex; align-items: center; justify-content: center; transition: 0.2s; box-shadow: 0 4px 8px rgba(0,0,0,0.4); line-height: 1.1; }
+        .word:hover { transform: scale(1.03); background: #f0f0f0; }
+        .word.used { visibility: hidden; pointer-events: none; }
+
+        .spin-in { display: inline-block; animation: spin 0.6s ease-out; color: var(--gold); font-weight: bold; margin-right: 5px; }
+        @keyframes spin { from { transform: rotateY(0deg) scale(1.5); opacity: 0; } to { transform: rotateY(360deg) scale(1); opacity: 1; } }
+
+        #start-game-btn { padding: 15px 40px; font-size: 25px; background: var(--gold); color: black; border: none; border-radius: 12px; cursor: pointer; font-weight: 900; margin: 25px 0; transition: 0.3s; }
+        #winner-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.95); z-index: 100; flex-direction: column; align-items: center; justify-content: center; }
+        .win-text { font-size: 70px; color: var(--gold); font-weight: 900; margin: 20px; }
+        .controls { margin-top: 20px; display: flex; gap: 15px; }
+        .btn { padding: 10px 30px; font-size: 16px; border: none; border-radius: 8px; cursor: pointer; font-weight: bold; color: white; }
+        .undo-btn { background: #2c3e50; display: none; }
+        .back-btn { background: #c0392b; }
+    </style>
+</head>
+<body>
+
+    <div id="menu-screen">
+        <h1 class="menu-title">ԽԱՉՎՈՂ ՈՒՂԻՆԵՐ</h1>
+        <div class="menu-grid" id="menu-grid"></div>
+    </div>
+
+    <div id="game-screen">
+        <div class="game-title">ԽԱՉՎՈՂ ՈՒՂԻՆԵՐ</div>
+        <div id="msg">Պատրաստվեք</div>
+        <div class="teams-container" id="teams-container"></div>
+        <button id="start-game-btn" onclick="launchGrid()">ՍԿՍԵԼ ԽԱՂԸ</button>
+        <div class="grid" id="gameGrid"></div>
+        <div class="controls">
+            <button class="btn undo-btn" id="undo-btn" onclick="undo()">↺ ՀԵՏ ՏԱԼ</button>
+            <button class="btn back-btn" onclick="backToMenu()">🏠 ՄԵՆՅՈՒ</button>
+        </div>
+    </div>
+
+    <div id="winner-overlay">
+        <div class="winner-content">
+            <h1 id="win-status" style="color:white; font-size: 35px;">ՇՆՈՐՀԱՎՈՐՈՒՄ ԵՆՔ</h1>
+            <div class="win-text" id="winner-name">ԹԻՄ 1</div>
+            <button class="menu-btn" onclick="backToMenu()" style="margin-top:20px">🏠 ՎԵՐԱԴԱՌՆԱԼ ՄԵՆՅՈՒ</button>
+        </div>
+    </div>
+
+<script>
+    const playlists = [
+        { name: "Կենդանիներ", teams: ["ԿԱՏՈՒ", "ՇՈՒՆ", "ՁԻ"], data: [
+            { w: "Մլավոց", c: [1] }, { w: "Մկնորս", c: [1] }, { w: "Կաթ սիրող", c: [1] }, { w: "Փափուկ թաթեր", c: [1] }, { w: "Ճանկեր", c: [1] }, { w: "Բարձր թռչող", c: [1] },
+            { w: "Հաչոց", c: [2] }, { w: "Ոսկոր կրծող", c: [2] }, { w: "Տուն պահող", c: [2] }, { w: "Հավատարիմ ընկեր", c: [2] }, { w: "Վզկապ", c: [2] }, { w: "Պոչը շարժող", c: [2] },
+            { w: "Խրխինջ", c: [3] }, { w: "Պայտ", c: [3] }, { w: "Թամբ", c: [3] }, { w: "Արագավազ", c: [3] }, { w: "Խոտակեր", c: [3] }, { w: "Կառք քաշող", c: [3] },
+            { w: "Կաթնասուն", c: [1, 2, 3] }, { w: "Ունի 4 ոտք", c: [1, 2, 3] }, { w: "Պոչիկ ունի", c: [1, 2, 3] }, { w: "Մարդու մոտ է ապրում", c: [1, 2, 3] },
+            { w: "Տանը պահվող", c: [1, 2] }, { w: "Մազոտ մարմին", c: [1, 2] }, { w: "Գյուղում կա", c: [1, 3] }, { w: "Սիրում է վազել", c: [1, 3] }, { w: "Մեծ կենդանի", c: [2, 3] }, { w: "Ուժեղ է", c: [2, 3] }
+        ]},
+        { name: "Տարվա եղանակներ", teams: ["ԳԱՐՈՒՆ", "ԱՄԱՌ", "ՁՄԵՌ"], data: [
+            { w: "Ձնհալ", c: [1] }, { w: "Ծաղկող ծառեր", c: [1] }, { w: "Ծիծեռնակներ", c: [1] }, { w: "Մարտ ամիս", c: [1] }, { w: "Առաջին ծաղիկ", c: [1] }, { w: "Բնության զարթոնք", c: [1] },
+            { w: "Շոգ եղանակ", c: [2] }, { w: "Արձակուրդ", c: [2] }, { w: "Լողափ", c: [2] }, { w: "Պաղպաղակ", c: [2] }, { w: "Ծիրան", c: [2] }, { w: "Արևահարություն", c: [2] },
+            { w: "Ձյուն", c: [3] }, { w: "Սահնակ", c: [3] }, { w: "Ձնեմարդ", c: [3] }, { w: "Տոնածառ", c: [3] }, { w: "Սառույց", c: [3] }, { w: "Ցուրտ քամի", c: [3] },
+            { w: "Տարվա եղանակ", c: [1, 2, 3] }, { w: "Երկինք", c: [1, 2, 3] }, { w: "Արև", c: [1, 2, 3] }, { w: "Բնություն", c: [1, 2, 3] },
+            { w: "Կանաչ խոտ", c: [1, 2] }, { w: "Թիթեռներ", c: [1, 2] }, { w: "Տեղումներ", c: [1, 3] }, { w: "Գլխարկ ենք դնում", c: [1, 3] }, { w: "Լույսը շուտ է բացվում", c: [2, 3] }, { w: "Հանգիստ", c: [2, 3] }
+        ]},
+        { name: "Տիեզերք", teams: ["ԵՐԿՐԱԳՈՒՆԴ", "ԱՐԵՎ", "ԼՈՒՍԻՆ"], data: [
+            { w: "Մեր տունը", c: [1] }, { w: "Օվկիանոսներ", c: [1] }, { w: "Մարդիկ", c: [1] }, { w: "Թթվածին", c: [1] }, { w: "Կապույտ մոլորակ", c: [1] }, { w: "Լեռներ", c: [1] },
+            { w: "Շատ շոգ", c: [2] }, { w: "Դեղին գույն", c: [2] }, { w: "Աստղ", c: [2] }, { w: "Լույս տվող", c: [2] }, { w: "Կենտրոնում է", c: [2] }, { w: "Կրակե գունդ", c: [2] },
+            { w: "Գիշերային լույս", c: [3] }, { w: "Խառնարաններ", c: [3] }, { w: "Կիսալուսին", c: [3] }, { w: "Արբանյակ", c: [3] }, { w: "Քարքարոտ", c: [3] }, { w: "Մակընթացություն", c: [3] },
+            { w: "Տիեզերական մարմին", c: [1, 2, 3] }, { w: "Կլոր ձև", c: [1, 2, 3] }, { w: "Հեռվում է", c: [1, 2, 3] }, { w: "Անօդ տարածություն", c: [1, 2, 3] },
+            { w: "Ցերեկը տեսնում ենք", c: [1, 2] }, { w: "Ջերմություն", c: [1, 2] }, { w: "Երկնքում է", c: [1, 3] }, { w: "Կլոր է երևում", c: [1, 3] }, { w: "Լույս երկնքում", c: [2, 3] }, { w: "Չկա կյանք", c: [2, 3] }
+        ]},
+        { name: "Տրանսպորտ", teams: ["ԱՎՏՈՄԵՔԵՆԱ", "ԻՆՔՆԱԹԻՌ", "ՆԱՎ"], data: [
+            { w: "Ղեկ", c: [1] }, { w: "Անիվներ", c: [1] }, { w: "Ճանապարհ", c: [1] }, { w: "Բենզին լցնել", c: [1] }, { w: "Ավտոտնակ", c: [1] }, { w: "Լուսակիր", c: [1] },
+            { w: "Թևեր", c: [2] }, { w: "Օդաչու", c: [2] }, { w: "Օդանավակայան", c: [2] }, { w: "Ամպերի մեջ", c: [2] }, { w: "Թռիչքուղի", c: [2] }, { w: "Ամրակապվել", c: [2] },
+            { w: "Խարիսխ", c: [3] }, { w: "Նավապետ", c: [3] }, { w: "Նավահանգիստ", c: [3] }, { w: "Առագաստ", c: [3] }, { w: "Տախտակամած", c: [3] }, { w: "Ալիքներ", c: [3] },
+            { w: "Փոխադրամիջոց", c: [1, 2, 3] }, { w: "Շարժիչ", c: [1, 2, 3] }, { w: "Ուղևորներ", c: [1, 2, 3] }, { w: "Տոմս", c: [1, 2, 3] },
+            { w: "Արագաշարժ", c: [1, 2] }, { w: "Ճամպրուկ", c: [1, 2] }, { w: "Մեքենա", c: [1, 3] }, { w: "Տեղափոխում", c: [1, 3] }, { w: "Հեռու ճանապարհ", c: [2, 3] }, { w: "Կապույտի մեջ", c: [2, 3] }
+        ]},
+        { name: "Անտառի բնակիչներ", teams: ["ՆԱՊԱՍՏԱԿ", "ԳԱՅԼ", "ԱՂՎԵՍ"], data: [
+            { w: "Երկար ականջներ", c: [1] }, { w: "Գազար", c: [1] }, { w: "Վախկոտ", c: [1] }, { w: "Թռչկոտել", c: [1] }, { w: "Կարճ պոչիկ", c: [1] }, { w: "Կաղամբ", c: [1] },
+            { w: "Ոռնոց", c: [2] }, { w: "Ոհմակ", c: [2] }, { w: "Գորշ գույն", c: [2] }, { w: "Կարմիր գլխարկ", c: [2] }, { w: "Մեծ բերան", c: [2] }, { w: "Անտառի սանիտար", c: [2] },
+            { w: "Խորամանկ", c: [3] }, { w: "Շիկահեր", c: [3] }, { w: "Թավ պոչ", c: [3] }, { w: "Հավ բռնող", c: [3] }, { w: "Փոքրիկ քիթ", c: [3] }, { w: "Հեքիաթի կերպար", c: [3] },
+            { w: "Վայրի կենդանի", c: [1, 2, 3] }, { w: "Անտառ", c: [1, 2, 3] }, { w: "Չորս թաթիկ", c: [1, 2, 3] }, { w: "Մորթի ունի", c: [1, 2, 3] },
+            { w: "Արագ վազող", c: [1, 2] }, { w: "Փախչում է", c: [1, 2] }, { w: "Փոքրիկ կենդանի", c: [1, 3] }, { w: "Թաքստոց", c: [1, 3] }, { w: "Գիշատիչ", c: [2, 3] }, { w: "Որսորդ", c: [2, 3] }
+        ]},
+        { name: "Մասնագիտություններ", teams: ["ԲԺԻՇԿ", "ՈՒՍՈՒՑԻՉ", "ԴԵՐԱՍԱՆ"], data: [
+            { w: "Սպիտակ խալաթ", c: [1] }, { w: "Սրսկում", c: [1] }, { w: "Հիվանդանոց", c: [1] }, { w: "Դեղատոմս", c: [1] }, { w: "Ջերմաչափ", c: [1] }, { w: "Բուժում", c: [1] },
+            { w: "Դպրոց", c: [2] }, { w: "Գրատախտակ", c: [2] }, { w: "Դասարան", c: [2] }, { w: "Գրիչ ու տետր", c: [2] }, { w: "Գիտելիք", c: [2] }, { w: "Օրագիր", c: [2] },
+            { w: "Թատրոն", c: [3] }, { w: "Բեմ", c: [3] }, { w: "Գրիմ", c: [3] }, { w: "Դեր խաղալ", c: [3] }, { w: "Ծափահարություններ", c: [3] }, { w: "Կինո", c: [3] },
+            { w: "Կարևոր աշխատանք", c: [1, 2, 3] }, { w: "Մարդկանց հետ աշխատանք", c: [1, 2, 3] }, { w: "Հարգված մարդ", c: [1, 2, 3] }, { w: "Համազգեստ", c: [1, 2, 3] },
+            { w: "Օգնում է մարդկանց", c: [1, 2] }, { w: "Խորհուրդ տվող", c: [1, 2] }, { w: "Դիմակ", c: [1, 3] }, { w: "Հայտնի մարդ", c: [1, 3] }, { w: "Սովորեցնում է", c: [2, 3] }, { w: "Տեքստ կարդալ", c: [2, 3] }
+        ]}
+    ];
+
+    let turn = 1, scores = { 1: 0, 2: 0, 3: 0 }, history = [], usedWordsCount = 0;
+
+    window.onload = () => {
+        const grid = document.getElementById('menu-grid');
+        playlists.forEach((pl, i) => {
+            const btn = document.createElement('button');
+            btn.className = 'menu-btn';
+            btn.innerText = pl.name;
+            btn.onclick = () => prepareGame(i);
+            grid.appendChild(btn);
+        });
+    }
+
+    function prepareGame(idx) {
+        document.getElementById('menu-screen').style.display = 'none';
+        document.getElementById('game-screen').style.display = 'flex';
+        document.getElementById('gameGrid').style.display = 'none';
+        document.getElementById('undo-btn').style.display = 'none';
+        document.getElementById('start-game-btn').style.display = 'block';
+        document.getElementById('msg').innerText = "Խմբագրեք անունները և սեղմեք ՍԿՍԵԼ";
+        
+        turn = 1; scores = { 1: 0, 2: 0, 3: 0 }; history = []; usedWordsCount = 0;
+        const pl = playlists[idx];
+        const container = document.getElementById('teams-container');
+        container.innerHTML = '';
+        pl.teams.forEach((name, i) => {
+            container.innerHTML += `
+                <div class="team-card" id="team-${i+1}">
+                    <h2 class="editable-name" contenteditable="true">ԹԻՄ ${i+1}</h2>
+                    <div class="main-target-name">${name}</div>
+                    <div class="score" id="s${i+1}">0</div>
+                    <div class="collected" id="l${i+1}"></div>
+                </div>`;
+        });
+
+        const grid = document.getElementById('gameGrid');
+        grid.innerHTML = '';
+        [...pl.data].sort(() => Math.random() - 0.5).forEach((item, i) => {
+            const div = document.createElement('div');
+            div.className = 'word'; div.innerText = item.w;
+            div.onclick = () => {
+                const ok = item.c.includes(turn);
+                if (ok) {
+                    scores[turn]++; usedWordsCount++;
+                    const span = document.createElement('span'); span.className = 'spin-in'; span.innerText = item.w + ", ";
+                    document.getElementById('l'+turn).appendChild(span);
+                    div.classList.add('used'); setMsg("ՃԻՇՏ Է ✅", "#27ae60");
+                } else { setMsg("ՍԽԱԼ Է ❌", "#e94560"); }
+                history.push({t: turn, el: div, ok: ok, word: item.w});
+                if (usedWordsCount === 28) showWinner();
+                turn = (turn % 3) + 1; updateUI();
+            };
+            grid.appendChild(div);
+        });
+    }
+
+    function launchGrid() {
+        document.getElementById('start-game-btn').style.display = 'none';
+        document.getElementById('gameGrid').style.display = 'grid';
+        document.getElementById('undo-btn').style.display = 'block';
+        document.querySelectorAll('.editable-name').forEach(el => el.contentEditable = false);
+        setMsg("Սկսում է Թիմ 1-ը", "white");
+        updateUI();
+    }
+
+    function updateUI() {
+        for (let i = 1; i <= 3; i++) {
+            const card = document.getElementById('team-'+i);
+            if(card) {
+                card.classList.toggle('turn', turn === i);
+                document.getElementById('s'+i).innerText = scores[i];
+            }
+        }
+    }
+
+    function undo() {
+        if (!history.length) return;
+        const last = history.pop(); turn = last.t;
+        if (last.ok) {
+            scores[turn]--; usedWordsCount--;
+            last.el.classList.remove('used');
+            const list = document.getElementById('l'+last.t);
+            if(list.lastChild) list.removeChild(list.lastChild);
+        }
+        updateUI();
+    }
+
+    function showWinner() {
+        const maxScore = Math.max(...Object.values(scores));
+        const winners = Object.keys(scores).filter(k => scores[k] === maxScore);
+        const winNameEl = document.getElementById('winner-name');
+        const winStatusEl = document.getElementById('win-status');
+        if (winners.length > 1) { winStatusEl.innerText = "ԽԱՂՆ ԱՎԱՐՏՎԵՑ"; winNameEl.innerText = "ՈՉ-ՈՔԻ 🤝"; }
+        else {
+            const name = document.querySelectorAll('.editable-name')[winners[0]-1].innerText;
+            winStatusEl.innerText = "ՇՆՈՐՀԱՎՈՐՈՒՄ ԵՆՔ"; winNameEl.innerText = name;
+        }
+        document.getElementById('winner-overlay').style.display = 'flex';
+    }
+
+    function setMsg(t, c) { const m = document.getElementById('msg'); m.innerText = t; m.style.color = c; }
+    function backToMenu() { document.getElementById('winner-overlay').style.display = 'none'; document.getElementById('game-screen').style.display = 'none'; document.getElementById('menu-screen').style.display = 'block'; }
+</script>
+</body>
+</html>
